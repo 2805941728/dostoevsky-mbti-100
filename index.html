@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InkType 100 | 陀氏 MBTI 人格档案</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="screen intro" id="intro">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 180 160">
+            <rect width="180" height="160" fill="#080808" />
+            <path d="M82 25c31-12 60 11 57 47-2 26-16 45-39 55-21-11-35-29-39-55-4-24 3-40 21-47z" fill="#b7afa6" />
+            <path d="M56 71c23 9 61 10 84 0-9 27-21 50-42 51-20-1-32-24-42-51z" fill="#4b4744" />
+            <path d="M48 130c25-22 73-23 101 0v30H48z" fill="#302d2d" />
+            <path d="M55 61c17-37 71-46 90 1-29-11-61-11-90-1z" fill="#222" />
+            <path d="M71 78c9-6 18-6 27 0M103 78c9-6 18-6 27 0" stroke="#111" stroke-width="5" stroke-linecap="round" fill="none" />
+            <path d="M77 104c14 9 31 9 45 0" stroke="#191919" stroke-width="5" stroke-linecap="round" fill="none" />
+          </svg>
+        </div>
+        <p class="eyebrow">INKTYPE ARCHIVE / 100 QUESTIONS</p>
+        <h1>InkType 100</h1>
+        <h2>陀氏 MBTI 人格档案</h2>
+        <p class="intro-copy">
+          100 道题，四维均衡计分。它不是临床诊断，而是一份更认真、更好玩的文学人格测验：把 MBTI 的骨架放进陀思妥耶夫斯基式的房间里。
+        </p>
+        <div class="intro-actions">
+          <button class="primary" id="startBtn">开始进入档案室</button>
+          <button class="secondary" id="methodBtn">查看测评依据</button>
+        </div>
+      </section>
+
+      <section class="screen quiz hidden" id="quiz">
+        <header class="quiz-top">
+          <span><b></b> InkType 100</span>
+          <span id="count">1 / 100</span>
+        </header>
+        <div class="bar"><span id="bar"></span></div>
+        <article class="question">
+          <p id="dimension">维度记录</p>
+          <h2 id="questionText"></h2>
+          <div class="choices" id="choices"></div>
+        </article>
+        <footer class="quiz-bottom">
+          <button class="back" id="backBtn">退回上一题</button>
+          <span id="hint">不要想“我应该怎样”，想“我通常怎样”。</span>
+        </footer>
+      </section>
+
+      <section class="screen result hidden" id="result">
+        <p class="eyebrow">ARCHIVE RESULT</p>
+        <h1 id="typeTitle"></h1>
+        <p class="subtitle" id="typeSubtitle"></p>
+        <div class="result-grid">
+          <article>
+            <h2>人格档案</h2>
+            <p id="typeDescription"></p>
+            <div class="tags" id="tags"></div>
+          </article>
+          <article>
+            <h2>四维倾向</h2>
+            <div id="scoreBars"></div>
+          </article>
+        </div>
+        <article class="reading">
+          <h2>陀氏阅读路线</h2>
+          <p id="reading"></p>
+        </article>
+        <div class="intro-actions">
+          <button class="primary" id="againBtn">重新测一次</button>
+          <button class="secondary" id="copyBtn">生成结果判词</button>
+        </div>
+        <p class="verdict" id="verdict"></p>
+      </section>
+
+      <aside class="drawer hidden" id="method">
+        <button id="closeMethod" aria-label="关闭">x</button>
+        <h2>测评依据</h2>
+        <p>本测试按 MBTI 常见四维：E/I、S/N、T/F、J/P 建立题库，每个维度 25 题，共 100 题。</p>
+        <p>题目采用陀思妥耶夫斯基作品中的典型精神处境包装：自我审问、罪感、信仰怀疑、理性与怜悯、冲动与秩序、群体与孤独。</p>
+        <p>结果用于文学化自我理解，不是医学诊断，也不能替代正式心理测评。</p>
+      </aside>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
