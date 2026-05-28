@@ -14,6 +14,138 @@ const hints = [
   "如果两个答案都像你，选更常发生的那个。"
 ];
 
+const STORAGE_KEY = "inktype-100-progress-v2";
+
+const phaseInfo = {
+  EI: ["第一卷", "外部世界与内在房间"],
+  SN: ["第二卷", "具体现实与意义预感"],
+  TF: ["第三卷", "清醒审判与慈悲理解"],
+  JP: ["第四卷", "秩序边界与开放可能"]
+};
+
+const scoreCopy = {
+  EI: {
+    left: "你更需要独处、回想和少数稳定关系来恢复能量。",
+    right: "你更容易通过见人、表达和现场互动点燃自己。"
+  },
+  SN: {
+    left: "你会先抓住事实、经验和细节，让意义落到地面。",
+    right: "你会先看见象征、结构和可能性，让现实打开缝隙。"
+  },
+  TF: {
+    left: "你习惯用原则、逻辑和责任划清边界。",
+    right: "你习惯把处境、痛苦和关系放进判断里。"
+  },
+  JP: {
+    left: "你更相信开放、弹性和临场变化能保留真相。",
+    right: "你更相信秩序、计划和承诺能保护自由。"
+  }
+};
+
+function initParticleField() {
+  const canvas = document.querySelector("#particleField");
+  if (!canvas) return;
+
+  const context = canvas.getContext("2d");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionScale = reducedMotion ? .45 : 1;
+  const particles = [];
+  const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false };
+  const colors = [
+    [211, 19, 42],
+    [196, 164, 109],
+    [238, 229, 221]
+  ];
+  let width = 0;
+  let height = 0;
+  let lastSpawn = 0;
+
+  function resize() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * ratio);
+    canvas.height = Math.floor(height * ratio);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  function spawn(x, y, amount = 5) {
+    const count = Math.max(1, Math.round(amount * motionScale));
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (.35 + Math.random() * 1.6) * motionScale;
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: (1.1 + Math.random() * 2.6) * (reducedMotion ? .82 : 1),
+        life: reducedMotion ? 26 + Math.random() * 18 : 42 + Math.random() * 32,
+        maxLife: reducedMotion ? 44 : 74,
+        color
+      });
+    }
+    const limit = reducedMotion ? 70 : 170;
+    if (particles.length > limit) particles.splice(0, particles.length - limit);
+  }
+
+  function move(event) {
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    pointer.active = true;
+    const now = performance.now();
+    if (now - lastSpawn > 18) {
+      spawn(pointer.x, pointer.y, 4);
+      lastSpawn = now;
+    }
+  }
+
+  function draw() {
+    context.clearRect(0, 0, width, height);
+    context.globalCompositeOperation = "lighter";
+
+    for (let i = particles.length - 1; i >= 0; i -= 1) {
+      const item = particles[i];
+      item.x += item.vx;
+      item.y += item.vy;
+      item.vx *= .985;
+      item.vy *= .985;
+      item.life -= 1;
+
+      if (item.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      const alpha = Math.max(0, item.life / item.maxLife);
+      const gradient = context.createRadialGradient(item.x, item.y, 0, item.x, item.y, item.size * 5);
+      gradient.addColorStop(0, `rgba(${item.color[0]}, ${item.color[1]}, ${item.color[2]}, ${alpha * .9})`);
+      gradient.addColorStop(1, `rgba(${item.color[0]}, ${item.color[1]}, ${item.color[2]}, 0)`);
+      context.fillStyle = gradient;
+      context.beginPath();
+      context.arc(item.x, item.y, item.size * 5, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    if (!reducedMotion && !pointer.active && particles.length < 70) {
+      spawn(Math.random() * width, Math.random() * height, 1);
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", move, { passive: true });
+  window.addEventListener("pointerleave", () => {
+    pointer.active = false;
+  });
+  resize();
+  draw();
+}
+
 const banks = {
   EI: [
     ["一整天和很多人打交道后，你通常还想再找人聊聊，把情绪续上。", 1],
@@ -173,23 +305,40 @@ const questionText = document.querySelector("#questionText");
 const choices = document.querySelector("#choices");
 const backBtn = document.querySelector("#backBtn");
 const hint = document.querySelector("#hint");
+const phaseName = document.querySelector("#phaseName");
+const phaseMeta = document.querySelector("#phaseMeta");
+const phaseDots = document.querySelector("#phaseDots");
+const pauseBtn = document.querySelector("#pauseBtn");
+const saveNote = document.querySelector("#saveNote");
+const scoreInsight = document.querySelector("#scoreInsight");
+const profileCatalog = document.querySelector("#profileCatalog");
 
 function show(screen) {
   [intro, quiz, result].forEach((item) => item.classList.add("hidden"));
   screen.classList.remove("hidden");
 }
 
-function start() {
-  state.index = 0;
-  state.answers = [];
+function start(options = {}) {
+  const saved = options.fresh ? null : loadProgress();
+  if (saved && saved.answers.length > 0) {
+    state.answers = saved.answers;
+    state.index = Math.min(saved.index, questions.length - 1);
+  } else {
+    state.index = 0;
+    state.answers = [];
+    clearProgress();
+  }
   show(quiz);
   render();
 }
 
 function render() {
   const item = questions[state.index];
-  count.textContent = `${state.index + 1} / ${questions.length}`;
-  bar.style.width = `${(state.index / questions.length) * 100}%`;
+  count.textContent = `${String(state.index + 1).padStart(3, "0")} / ${questions.length}`;
+  bar.style.width = `${(state.answers.length / questions.length) * 100}%`;
+  phaseName.textContent = phaseInfo[item.dim][0];
+  phaseMeta.textContent = phaseInfo[item.dim][1];
+  renderPhaseDots(item.dim);
   dimension.textContent = item.source;
   questionText.textContent = `“${item.text}”`;
   hint.textContent = hints[state.index % hints.length];
@@ -210,6 +359,7 @@ function answer(value) {
   state.answers[state.index] = { dim: item.dim, score: value * item.pole };
   if (state.index < questions.length - 1) {
     state.index += 1;
+    saveProgress();
     render();
   } else {
     bar.style.width = "100%";
@@ -221,6 +371,7 @@ function back() {
   if (state.index === 0) return;
   state.answers.pop();
   state.index -= 1;
+  saveProgress();
   render();
 }
 
@@ -240,6 +391,7 @@ function finish() {
   document.querySelector("#typeSubtitle").textContent = confidenceLine(scores);
   document.querySelector("#typeDescription").textContent = profile[1];
   document.querySelector("#reading").textContent = profile[2];
+  scoreInsight.textContent = insightLine(scores);
 
   const tags = document.querySelector("#tags");
   tags.innerHTML = "";
@@ -251,7 +403,80 @@ function finish() {
 
   renderBars(scores);
   document.querySelector("#verdict").textContent = "";
+  clearProgress();
   show(result);
+}
+
+function renderPhaseDots(activeDim) {
+  const dims = ["EI", "SN", "TF", "JP"];
+  const activeIndex = dims.indexOf(activeDim);
+  phaseDots.innerHTML = "";
+  dims.forEach((dim, index) => {
+    const dot = document.createElement("span");
+    if (index < activeIndex) dot.className = "is-done";
+    if (index === activeIndex) dot.className = "is-active";
+    phaseDots.appendChild(dot);
+  });
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      index: state.index,
+      answers: state.answers
+    }));
+  } catch (error) {
+    saveNote.textContent = "当前浏览器没有开放本地保存，刷新后可能需要重测。";
+  }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.answers)) return null;
+    return parsed;
+  } catch (error) {
+    return null;
+  }
+}
+
+function clearProgress() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    return;
+  }
+}
+
+function updateSavedNotice() {
+  const saved = loadProgress();
+  if (!saved || saved.answers.length === 0) return;
+  saveNote.textContent = `已保存到第 ${saved.answers.length + 1} 题，点击开始可继续。`;
+}
+
+function renderProfileCatalog() {
+  const typeOrder = [
+    "INTJ", "INTP", "INFJ", "INFP",
+    "ISTJ", "ISFJ", "ISFP", "ISTP",
+    "ENTJ", "ENTP", "ENFJ", "ENFP",
+    "ESTJ", "ESFJ", "ESFP", "ESTP"
+  ];
+  profileCatalog.innerHTML = "";
+  typeOrder.forEach((type) => {
+    const [name, description, reading, tags] = profiles[type];
+    const card = document.createElement("article");
+    card.className = "profile-card";
+    card.innerHTML = `
+      <strong>${type}</strong>
+      <h3>${name}</h3>
+      <p>${description}</p>
+      <p>${reading}</p>
+      <div>${tags.map((tag) => `<span>${tag}</span>`).join("")}</div>
+    `;
+    profileCatalog.appendChild(card);
+  });
 }
 
 function confidenceLine(scores) {
@@ -260,6 +485,16 @@ function confidenceLine(scores) {
   if (avg >= 24) return "你的四维倾向相当鲜明，像一份已经签字的口供。";
   if (avg >= 14) return "你的类型轮廓比较清楚，但仍保留一些陀氏式矛盾。";
   return "你的结果有明显摇摆，说明你不是没性格，而是内部议会太热闹。";
+}
+
+function insightLine(scores) {
+  return Object.entries(scores)
+    .map(([dim, score]) => {
+      const copy = score >= 0 ? scoreCopy[dim].right : scoreCopy[dim].left;
+      const strength = Math.abs(score) >= 24 ? "很明显" : Math.abs(score) >= 12 ? "比较明显" : "还在摇摆";
+      return `${dimensionNames[dim]}：${strength}。${copy}`;
+    })
+    .join(" ");
 }
 
 function renderBars(scores) {
@@ -285,12 +520,24 @@ function renderBars(scores) {
 
 function verdict() {
   const title = document.querySelector("#typeTitle").textContent;
-  document.querySelector("#verdict").textContent = `判词：${title}。你不是一组字母，你是在一百个问题里反复暴露又反复修正的那个人。`;
+  const text = `判词：${title}。你不是一组字母，你是在一百个问题里反复暴露又反复修正的那个人。`;
+  document.querySelector("#verdict").textContent = text;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
 }
 
 document.querySelector("#startBtn").addEventListener("click", start);
-document.querySelector("#againBtn").addEventListener("click", start);
+document.querySelector("#againBtn").addEventListener("click", () => start({ fresh: true }));
 document.querySelector("#backBtn").addEventListener("click", back);
 document.querySelector("#copyBtn").addEventListener("click", verdict);
+pauseBtn.addEventListener("click", () => {
+  saveProgress();
+  updateSavedNotice();
+  show(intro);
+});
 document.querySelector("#methodBtn").addEventListener("click", () => method.classList.remove("hidden"));
 document.querySelector("#closeMethod").addEventListener("click", () => method.classList.add("hidden"));
+initParticleField();
+renderProfileCatalog();
+updateSavedNotice();
